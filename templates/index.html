@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            text-align: center;
+        }
+
+        .status-indicator {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00c853, #00e676);
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px rgba(0, 200, 83, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.error {
+            background: linear-gradient(135deg, #ff1744, #ff5252);
+            box-shadow: 0 0 30px rgba(255, 23, 68, 0.4);
+            animation: none;
+        }
+
+        .status-indicator svg {
+            width: 40px;
+            height: 40px;
+            fill: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.9; }
+        }
+
+        h1 {
+            color: #1a1a2e;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .message {
+            color: #666;
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: white;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 30px;
+        }
+
+        .status-badge.error {
+            background: linear-gradient(135deg, #ff1744, #ff5252);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .info-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .info-box h3 {
+            color: #1a1a2e;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            opacity: 0.7;
+        }
+
+        .info-box p {
+            color: #1a1a2e;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .refresh-btn {
+            margin-top: 30px;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .endpoints {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #eee;
+        }
+
+        .endpoints h2 {
+            color: #1a1a2e;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        .endpoint {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.9rem;
+        }
+
+        .endpoint .method {
+            background: #1a1a2e;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card" id="dashboard">
+            <div class="status-indicator" id="statusIndicator">
+                <svg viewBox="0 0 24 24" id="statusIcon">
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>
+                </svg>
+            </div>
+
+            <h1 id="title">Server Dashboard</h1>
+            <p class="message" id="message">Loading...</p>
+
+            <span class="status-badge" id="statusBadge">Checking...</span>
+
+            <div class="info-grid">
+                <div class="info-box">
+                    <h3>Server Time</h3>
+                    <p id="serverTime">--:--:--</p>
+                </div>
+                <div class="info-box">
+                    <h3>Health Check</h3>
+                    <p id="healthStatus">Checking...</p>
+                </div>
+            </div>
+
+            <button class="refresh-btn" onclick="refreshData()">Refresh Status</button>
+
+            <div class="endpoints">
+                <h2>API Endpoints</h2>
+                <div class="endpoint">
+                    <span>/</span>
+                    <span class="method">GET</span>
+                </div>
+                <div class="endpoint">
+                    <span>/health</span>
+                    <span class="method">GET</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('serverTime').textContent = now.toLocaleTimeString();
+        }
+
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/api');
+                const data = await response.json();
+
+                document.getElementById('message').textContent = data.message;
+                document.getElementById('statusBadge').textContent = data.status;
+                document.getElementById('statusBadge').classList.remove('error');
+                document.getElementById('statusIndicator').classList.remove('error');
+            } catch (error) {
+                document.getElementById('message').textContent = 'Unable to connect to server';
+                document.getElementById('statusBadge').textContent = 'Error';
+                document.getElementById('statusBadge').classList.add('error');
+                document.getElementById('statusIndicator').classList.add('error');
+            }
+        }
+
+        async function fetchHealth() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                document.getElementById('healthStatus').textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+            } catch (error) {
+                document.getElementById('healthStatus').textContent = 'Error';
+            }
+        }
+
+        async function refreshData() {
+            const btn = document.querySelector('.refresh-btn');
+            const card = document.getElementById('dashboard');
+
+            btn.textContent = 'Refreshing...';
+            card.classList.add('loading');
+
+            await Promise.all([fetchStatus(), fetchHealth()]);
+            updateTime();
+
+            btn.textContent = 'Refresh Status';
+            card.classList.remove('loading');
+        }
+
+        // Initial load
+        refreshData();
+
+        // Update time every second
+        setInterval(updateTime, 1000);
+
+        // Auto-refresh data every 30 seconds
+        setInterval(refreshData, 30000);
+    </script>
+</body>
+</html>
